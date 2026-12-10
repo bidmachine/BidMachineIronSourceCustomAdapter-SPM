@@ -1,0 +1,46 @@
+name: Tag release
+
+# Release PRs are opened by the adapter release workflow in bidmachine/BidMachine-iOS-IronSource-adapter.
+# Merging one tags main with the version from the "// SPM version:" line of Package.swift.
+on:
+  push:
+    branches: [main]
+    paths: [Package.swift]
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version
+        run: |
+          VERSION=$(sed -nE 's|^// SPM version: ([0-9]+\.[0-9]+\.[0-9]+) .*|\1|p' Package.swift)
+          if [ -z "${VERSION}" ]; then
+            echo "::error::No \"// SPM version: x.y.z\" line in Package.swift"
+            exit 1
+          fi
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+
+      - name: Verify binary checksum
+        run: |
+          URL=$(sed -nE 's|^ *url: "([^"]+)",?$|\1|p' Package.swift)
+          CHECKSUM=$(sed -nE 's|^ *checksum: "([0-9a-f]{64})",?$|\1|p' Package.swift)
+          curl -sSfL -o binary.zip "${URL}"
+          ACTUAL=$(sha256sum binary.zip | cut -d' ' -f1)
+          if [ "${ACTUAL}" != "${CHECKSUM}" ]; then
+            echo "::error::${URL} has checksum ${ACTUAL}, Package.swift says ${CHECKSUM}"
+            exit 1
+          fi
+
+      - name: Tag
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/${VERSION}" > /dev/null; then
+            echo "::error::Tag ${VERSION} already exists"
+            exit 1
+          fi
+          git tag "${VERSION}"
+          git push origin "refs/tags/${VERSION}"

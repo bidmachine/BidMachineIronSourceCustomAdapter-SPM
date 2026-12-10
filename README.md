@@ -1,0 +1,1 @@
+# BidMachineIronSourceCustomAdapter-SPM

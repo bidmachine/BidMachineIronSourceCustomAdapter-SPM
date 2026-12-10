@@ -24,7 +24,19 @@ Swift Package Manager distribution of the BidMachine custom network adapter for 
 
 ## Versions
 
-SPM tags have three components, so the fourth adapter version component is dropped.
+SPM tags have three components, so the fourth adapter version component is encoded into the patch, the way Google does for its mediation adapters: adapter `a.b.c.d` → SPM `a.b.(c*100+d)`.
+
+| Adapter | SPM tag |
+|---------|---------|
+| 4.0.0.0 | 4.0.0   |
+| 4.0.0.1 | 4.0.1   |
+| 4.0.1.0 | 4.0.100 |
+| 4.0.1.2 | 4.0.102 |
+| 4.1.0.0 | 4.1.0   |
+
+A patch below 100 is an adapter build for SDK `a.b.0`: `4.0.1` is adapter 4.0.0.1, not an adapter for BidMachine 4.0.1. The `// SPM version:` line in `Package.swift` names the adapter version too. With `.upToNextMinor(from: "4.0.0")` an app picks up both SDK patches and adapter hotfixes.
+
+Released versions:
 
 | SPM tag | Adapter | BidMachine | LevelPlay |
 |---------|---------|------------|-----------|
